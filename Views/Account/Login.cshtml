@@ -1,0 +1,83 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+}
+
+<div class="auth-card">
+    <div class="text-center mb-4">
+        <i class="bi bi-headset brand-icon"></i>
+        <h2 class="mt-2">SupportDesk</h2>
+        <p class="text-muted">Sign in to your account</p>
+    </div>
+
+    <form asp-action="Login" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label fw-semibold">Email</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input asp-for="Email" class="form-control" placeholder="you@example.com" />
+            </div>
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label fw-semibold">Password</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input asp-for="Password" class="form-control" placeholder="••••••" />
+            </div>
+            <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+
+        <div class="form-check mb-3">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label">Remember me</label>
+        </div>
+
+        <button type="submit" class="btn btn-dark w-100 py-2 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </button>
+    </form>
+
+    <div class="text-center mt-3">
+        <span class="text-muted">Don't have an account?</span>
+        <a asp-action="Register" class="fw-semibold text-decoration-none">Register</a>
+    </div>
+
+    <!-- Demo Quick Login -->
+    <div class="demo-login-section">
+        <p class="text-muted text-center small mb-2">
+            <i class="bi bi-lightning me-1"></i>Quick Demo Login
+        </p>
+        <div class="row g-2">
+            <div class="col-4">
+                <button type="button" class="demo-btn btn-outline-danger" onclick="demoLogin('admin@tickets.com','Admin@123')">
+                    <i class="bi bi-shield me-1"></i>Admin
+                </button>
+            </div>
+            <div class="col-4">
+                <button type="button" class="demo-btn btn-outline-primary" onclick="demoLogin('agent1@tickets.com','Agent@123')">
+                    <i class="bi bi-person-badge me-1"></i>Agent
+                </button>
+            </div>
+            <div class="col-4">
+                <button type="button" class="demo-btn btn-outline-success" onclick="demoLogin('client1@tickets.com','Client@123')">
+                    <i class="bi bi-person me-1"></i>Client
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function demoLogin(email, password) {
+        document.getElementById('Email').value = email;
+        document.getElementById('Password').value = password;
+        document.querySelector('form').submit();
+    }
+</script>
+}

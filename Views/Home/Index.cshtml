@@ -1,0 +1,263 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var role = ViewBag.UserRole as string ?? "Client";
+    var userName = ViewBag.UserName as string ?? "User";
+    var isClient = role == "Client";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Welcome back, @userName</h4>
+        <p class="text-muted mb-0">Here's your support overview</p>
+    </div>
+    <a asp-controller="Tickets" asp-action="Create" class="btn btn-dark">
+        <i class="bi bi-plus-lg me-1"></i>New Ticket
+    </a>
+</div>
+
+<!-- ── Stat Cards ──────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary me-3">
+                    <i class="bi bi-ticket-detailed"></i>
+                </div>
+                <div>
+                    <div class="stat-value">@Model.TotalTickets</div>
+                    <div class="stat-label">Total Tickets</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning me-3">
+                    <i class="bi bi-clock"></i>
+                </div>
+                <div>
+                    <div class="stat-value">@Model.OpenTickets</div>
+                    <div class="stat-label">Open</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-info bg-opacity-10 text-info me-3">
+                    <i class="bi bi-arrow-repeat"></i>
+                </div>
+                <div>
+                    <div class="stat-value">@Model.InProgressTickets</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-success bg-opacity-10 text-success me-3">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div>
+                    <div class="stat-value">@Model.ResolvedTickets</div>
+                    <div class="stat-label">Resolved</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Secondary Stats ─────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card stat-card border-start border-danger border-3">
+            <div class="card-body text-center">
+                <div class="stat-value text-danger">@Model.CriticalTickets</div>
+                <div class="stat-label">Critical Open</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card border-start border-secondary border-3">
+            <div class="card-body text-center">
+                <div class="stat-value">@Model.ClosedTickets</div>
+                <div class="stat-label">Closed</div>
+            </div>
+        </div>
+    </div>
+    @if (!isClient)
+    {
+        <div class="col-6 col-md-3">
+            <div class="card stat-card border-start border-warning border-3">
+                <div class="card-body text-center">
+                    <div class="stat-value text-warning">@Model.UnassignedTickets</div>
+                    <div class="stat-label">Unassigned</div>
+                </div>
+            </div>
+        </div>
+    }
+    <div class="col-6 col-md-3">
+        <div class="card stat-card border-start border-info border-3">
+            <div class="card-body text-center">
+                <div class="stat-value">@Model.AvgResolutionHours<small class="fs-6">h</small></div>
+                <div class="stat-label">Avg Resolution</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Charts Row ──────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h6><i class="bi bi-pie-chart me-2"></i>By Category</h6>
+            <canvas id="categoryChart" height="260"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h6><i class="bi bi-bar-chart me-2"></i>By Priority</h6>
+            <canvas id="priorityChart" height="260"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h6><i class="bi bi-graph-up me-2"></i>Tickets (7 Days)</h6>
+            <canvas id="trendChart" height="260"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ── Agent Performance (Admin/Agent) ─────────────────────────────────── -->
+@if (!isClient && Model.AgentStats.Any())
+{
+    <div class="chart-container mb-4">
+        <h6><i class="bi bi-people me-2"></i>Agent Performance</h6>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Agent</th>
+                        <th class="text-center">Assigned</th>
+                        <th class="text-center">Resolved</th>
+                        <th class="text-center">Resolution Rate</th>
+                        <th class="text-center">Avg Hours</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var agent in Model.AgentStats)
+                    {
+                        var rate = agent.AssignedCount > 0 ? (agent.ResolvedCount * 100.0 / agent.AssignedCount) : 0;
+                        <tr>
+                            <td class="fw-semibold">@agent.AgentName</td>
+                            <td class="text-center">@agent.AssignedCount</td>
+                            <td class="text-center">@agent.ResolvedCount</td>
+                            <td class="text-center">
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar bg-success" style="width: @rate%">@rate.ToString("F0")%</div>
+                                </div>
+                            </td>
+                            <td class="text-center">@agent.AvgResolutionHours h</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- ── Recent Tickets ──────────────────────────────────────────────────── -->
+<div class="chart-container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Tickets</h6>
+        <a asp-controller="Tickets" asp-action="Index" class="btn btn-sm btn-outline-dark">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Ticket #</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    @if (!isClient) { <th>Created By</th> }
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.RecentTickets)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Tickets" asp-action="Details" asp-route-id="@t.TicketId" class="ticket-link">
+                                @t.TicketNumber
+                            </a>
+                        </td>
+                        <td>@(t.Title.Length > 40 ? t.Title[..40] + "..." : t.Title)</td>
+                        <td><span class="badge badge-status-@t.Status.ToString().ToLower()">@t.Status</span></td>
+                        <td><span class="badge badge-priority-@t.Priority.ToString().ToLower()">@t.Priority</span></td>
+                        @if (!isClient) { <td class="text-muted small">@t.CreatedBy?.FullName</td> }
+                        <td class="text-muted small">@t.CreatedAt.ToString("MMM dd, yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Category Doughnut Chart
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: {
+            labels: [@Html.Raw(string.Join(",", Model.TicketsByCategory.Keys.Select(k => $"'{k}'")))],
+            datasets: [{
+                data: [@string.Join(",", Model.TicketsByCategory.Values)],
+                backgroundColor: ['#0d6efd','#198754','#ffc107','#dc3545','#6f42c1','#fd7e14'],
+                borderWidth: 2
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+    });
+
+    // Priority Bar Chart
+    new Chart(document.getElementById('priorityChart'), {
+        type: 'bar',
+        data: {
+            labels: [@Html.Raw(string.Join(",", Model.TicketsByPriority.Keys.Select(k => $"'{k}'")))],
+            datasets: [{
+                label: 'Tickets',
+                data: [@string.Join(",", Model.TicketsByPriority.Values)],
+                backgroundColor: ['#adb5bd','#0dcaf0','#fd7e14','#dc3545'],
+                borderRadius: 6
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    // Trend Line Chart
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: [@Html.Raw(string.Join(",", Model.TicketsPerDay.Keys.Select(k => $"'{k}'")))],
+            datasets: [{
+                label: 'New Tickets',
+                data: [@string.Join(",", Model.TicketsPerDay.Values)],
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13,110,253,0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#0d6efd'
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+}

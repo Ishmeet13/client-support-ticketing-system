@@ -1,0 +1,185 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Analytics";
+}
+
+<h4 class="fw-bold mb-4"><i class="bi bi-graph-up me-2"></i>Analytics Dashboard</h4>
+
+<!-- ── Summary Stats ───────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-value">@Model.TotalTickets</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-value text-warning">@Model.OpenTickets</div>
+                <div class="stat-label">Open</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-value text-primary">@Model.InProgressTickets</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-value text-success">@Model.ResolvedTickets</div>
+                <div class="stat-label">Resolved</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-value text-danger">@Model.CriticalTickets</div>
+                <div class="stat-label">Critical</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-value text-info">@Model.AvgResolutionHours<small>h</small></div>
+                <div class="stat-label">Avg Resolution</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Charts ──────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <div class="chart-container">
+            <h6><i class="bi bi-graph-up-arrow me-2"></i>Ticket Volume (Last 30 Days)</h6>
+            <canvas id="volumeChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h6><i class="bi bi-pie-chart me-2"></i>Status Distribution</h6>
+            <canvas id="statusChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="chart-container">
+            <h6><i class="bi bi-tags me-2"></i>By Category</h6>
+            <canvas id="catChart" height="250"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="chart-container">
+            <h6><i class="bi bi-exclamation-triangle me-2"></i>By Priority</h6>
+            <canvas id="priChart" height="250"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ── Agent Performance ───────────────────────────────────────────────── -->
+@if (Model.AgentStats.Any())
+{
+    <div class="chart-container">
+        <h6><i class="bi bi-person-check me-2"></i>Agent Performance</h6>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Agent</th>
+                        <th class="text-center">Assigned</th>
+                        <th class="text-center">Resolved</th>
+                        <th class="text-center">Rate</th>
+                        <th class="text-center">Avg Resolution (hrs)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.AgentStats.OrderByDescending(a => a.ResolvedCount))
+                    {
+                        var rate = a.AssignedCount > 0 ? (a.ResolvedCount * 100.0 / a.AssignedCount) : 0;
+                        <tr>
+                            <td class="fw-semibold">@a.AgentName</td>
+                            <td class="text-center">@a.AssignedCount</td>
+                            <td class="text-center">@a.ResolvedCount</td>
+                            <td class="text-center">
+                                <div class="progress" style="height:22px;">
+                                    <div class="progress-bar @(rate > 70 ? "bg-success" : rate > 40 ? "bg-warning" : "bg-danger")"
+                                         style="width:@rate%">@rate.ToString("F0")%</div>
+                                </div>
+                            </td>
+                            <td class="text-center">@a.AvgResolutionHours</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    // Volume Line Chart (30 days)
+    new Chart(document.getElementById('volumeChart'), {
+        type: 'line',
+        data: {
+            labels: [@Html.Raw(string.Join(",", Model.TicketsPerDay.Keys.Select(k => $"'{k}'")))],
+            datasets: [{
+                label: 'Tickets Created',
+                data: [@string.Join(",", Model.TicketsPerDay.Values)],
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13,110,253,0.08)',
+                fill: true, tension: 0.3, pointRadius: 3
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    // Status Doughnut
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Open','In Progress','Awaiting Client','Resolved','Closed'],
+            datasets: [{
+                data: [@Model.OpenTickets, @Model.InProgressTickets,
+                        @(Model.TotalTickets - Model.OpenTickets - Model.InProgressTickets - Model.ResolvedTickets - Model.ClosedTickets),
+                        @Model.ResolvedTickets, @Model.ClosedTickets],
+                backgroundColor: ['#ffc107','#0d6efd','#6f42c1','#198754','#6c757d']
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+    });
+
+    // Category Horizontal Bar
+    new Chart(document.getElementById('catChart'), {
+        type: 'bar',
+        data: {
+            labels: [@Html.Raw(string.Join(",", Model.TicketsByCategory.Keys.Select(k => $"'{k}'")))],
+            datasets: [{ data: [@string.Join(",", Model.TicketsByCategory.Values)],
+                         backgroundColor: ['#0d6efd','#198754','#ffc107','#dc3545','#6f42c1','#fd7e14'], borderRadius: 6 }]
+        },
+        options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+    });
+
+    // Priority Bar
+    new Chart(document.getElementById('priChart'), {
+        type: 'bar',
+        data: {
+            labels: [@Html.Raw(string.Join(",", Model.TicketsByPriority.Keys.Select(k => $"'{k}'")))],
+            datasets: [{ data: [@string.Join(",", Model.TicketsByPriority.Values)],
+                         backgroundColor: ['#adb5bd','#0dcaf0','#fd7e14','#dc3545'], borderRadius: 6 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+}

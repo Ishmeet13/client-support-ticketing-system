@@ -1,0 +1,225 @@
+@model TicketDetailViewModel
+@{
+    ViewData["Title"] = $"Ticket {Model.Ticket.TicketNumber}";
+    var t = Model.Ticket;
+    var role = ViewBag.UserRole as string ?? "Client";
+}
+
+<!-- ── Back + Header ───────────────────────────────────────────────────── -->
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="fw-bold mb-0">@t.TicketNumber — @t.Title</h4>
+</div>
+
+<div class="row">
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- LEFT COLUMN — Ticket Info + Comments -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div class="col-lg-8">
+        <!-- Ticket Info Card -->
+        <div class="ticket-detail-header mb-4">
+            <div class="row mb-3">
+                <div class="col-sm-3">
+                    <div class="small text-muted">Status</div>
+                    <span class="badge badge-status-@t.Status.ToString().ToLower() fs-6">@t.Status</span>
+                </div>
+                <div class="col-sm-3">
+                    <div class="small text-muted">Priority</div>
+                    <span class="badge badge-priority-@t.Priority.ToString().ToLower() fs-6">@t.Priority</span>
+                </div>
+                <div class="col-sm-3">
+                    <div class="small text-muted">Category</div>
+                    <span class="badge bg-light text-dark border">@t.Category</span>
+                </div>
+                <div class="col-sm-3">
+                    <div class="small text-muted">Created</div>
+                    <div class="fw-semibold small">@t.CreatedAt.ToString("MMM dd, yyyy h:mm tt")</div>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-sm-4">
+                    <div class="small text-muted">Created By</div>
+                    <div class="fw-semibold">@t.CreatedBy?.FullName</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="small text-muted">Assigned To</div>
+                    <div class="fw-semibold">@(t.AssignedTo?.FullName ?? "Unassigned")</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="small text-muted">Last Updated</div>
+                    <div class="fw-semibold small">@t.UpdatedAt.ToString("MMM dd, yyyy h:mm tt")</div>
+                </div>
+            </div>
+
+            @if (t.ResolvedAt.HasValue)
+            {
+                <div class="alert alert-success py-2 mb-2 small">
+                    <i class="bi bi-check-circle me-1"></i>Resolved on @t.ResolvedAt.Value.ToString("MMM dd, yyyy h:mm tt")
+                    @if (t.ClosedAt.HasValue)
+                    {
+                        <span class="ms-3"><i class="bi bi-lock me-1"></i>Closed on @t.ClosedAt.Value.ToString("MMM dd, yyyy h:mm tt")</span>
+                    }
+                </div>
+            }
+
+            <hr />
+            <h6 class="fw-bold"><i class="bi bi-card-text me-2"></i>Description</h6>
+            <div class="p-3 bg-light rounded">@t.Description</div>
+        </div>
+
+        <!-- ── Comments ────────────────────────────────────────────────── -->
+        <div class="chart-container mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2"></i>Comments (@Model.Comments.Count)</h6>
+
+            @if (!Model.Comments.Any())
+            {
+                <p class="text-muted text-center py-3">No comments yet.</p>
+            }
+
+            @foreach (var c in Model.Comments)
+            {
+                <div class="comment-card @(c.IsInternal ? "internal" : "")">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="fw-semibold">@c.Author?.FullName</span>
+                            @if (c.IsInternal)
+                            {
+                                <span class="badge bg-warning text-dark ms-2">Internal Note</span>
+                            }
+                        </div>
+                        <small class="text-muted">@c.CreatedAt.ToString("MMM dd, yyyy h:mm tt")</small>
+                    </div>
+                    <div class="mt-2">@c.Content</div>
+                </div>
+            }
+
+            <!-- Add Comment Form -->
+            @if (Model.CanComment)
+            {
+                <hr />
+                <form asp-action="AddComment" method="post">
+                    <input type="hidden" name="ticketId" value="@t.TicketId" />
+                    <div class="mb-2">
+                        <textarea name="content" class="form-control" rows="3" placeholder="Write a comment..." required></textarea>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        @if (Model.IsStaffView)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="isInternal" value="true" id="internalCheck" />
+                                <label class="form-check-label small" for="internalCheck">
+                                    <i class="bi bi-eye-slash me-1"></i>Internal note (hidden from client)
+                                </label>
+                            </div>
+                        }
+                        else
+                        {
+                            <div></div>
+                        }
+                        <button type="submit" class="btn btn-dark btn-sm">
+                            <i class="bi bi-send me-1"></i>Post Comment
+                        </button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- RIGHT COLUMN — Actions + History -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div class="col-lg-4">
+        <!-- ── Actions Panel ───────────────────────────────────────────── -->
+        @if (Model.CanChangeStatus || Model.CanAssign)
+        {
+            <div class="chart-container mb-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-lightning me-2"></i>Actions</h6>
+
+                @if (Model.CanChangeStatus)
+                {
+                    <form asp-action="UpdateStatus" method="post" class="mb-3">
+                        <input type="hidden" name="ticketId" value="@t.TicketId" />
+                        <label class="form-label small fw-semibold">Update Status</label>
+                        <div class="d-flex gap-2">
+                            <select name="newStatus" class="form-select form-select-sm">
+                                @foreach (var s in Enum.GetValues<TicketStatus>())
+                                {
+                                    if (s != t.Status)
+                                    {
+                                        <option value="@s">@s</option>
+                                    }
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-dark btn-sm">Update</button>
+                        </div>
+                    </form>
+
+                    <!-- Status Workflow Guide -->
+                    <div class="small text-muted mb-3">
+                        <strong>Valid transitions:</strong><br />
+                        Open → In Progress, Closed<br />
+                        In Progress → Awaiting Client, Resolved, Open<br />
+                        Awaiting Client → In Progress, Resolved<br />
+                        Resolved → Closed, In Progress<br />
+                        Closed → Open (reopen)
+                    </div>
+                }
+
+                @if (Model.CanAssign)
+                {
+                    <form asp-action="Assign" method="post">
+                        <input type="hidden" name="ticketId" value="@t.TicketId" />
+                        <label class="form-label small fw-semibold">Assign Agent</label>
+                        <div class="d-flex gap-2">
+                            <select name="agentId" class="form-select form-select-sm">
+                                @foreach (var agent in Model.AvailableAgents)
+                                {
+                                    <option value="@agent.Id" selected="@(t.AssignedToId == agent.Id)">@agent.FullName</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">Assign</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        }
+
+        <!-- ── Ticket Timeline / History ───────────────────────────────── -->
+        <div class="chart-container">
+            <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Activity Log (@Model.History.Count)</h6>
+
+            @if (!Model.History.Any())
+            {
+                <p class="text-muted text-center py-3 small">No history entries.</p>
+            }
+
+            <div class="history-timeline">
+                @foreach (var h in Model.History)
+                {
+                    <div class="history-item">
+                        <div class="fw-semibold small">@h.Action</div>
+                        @if (h.OldValue != null || h.NewValue != null)
+                        {
+                            <div class="small">
+                                @if (h.OldValue != null)
+                                {
+                                    <span class="text-danger text-decoration-line-through">@h.OldValue</span>
+                                    <i class="bi bi-arrow-right mx-1"></i>
+                                }
+                                <span class="text-success fw-semibold">@h.NewValue</span>
+                            </div>
+                        }
+                        @if (h.Notes != null)
+                        {
+                            <div class="small text-muted fst-italic">@h.Notes</div>
+                        }
+                        <div class="small text-muted">
+                            @h.ChangedBy?.FullName — @h.Timestamp.ToString("MMM dd, h:mm tt")
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

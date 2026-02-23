@@ -1,0 +1,55 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+    Layout = "_Layout";
+}
+
+<div class="auth-card">
+    <div class="text-center mb-4">
+        <i class="bi bi-headset brand-icon"></i>
+        <h2 class="mt-2">Create Account</h2>
+        <p class="text-muted">Register to submit support tickets</p>
+    </div>
+
+    <form asp-action="Register" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="FullName" class="form-label fw-semibold">Full Name</label>
+            <input asp-for="FullName" class="form-control" placeholder="John Doe" />
+            <span asp-validation-for="FullName" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label fw-semibold">Email</label>
+            <input asp-for="Email" class="form-control" placeholder="you@example.com" />
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Department" class="form-label fw-semibold">Department <span class="text-muted">(optional)</span></label>
+            <input asp-for="Department" class="form-control" placeholder="e.g. Marketing" />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label fw-semibold">Password</label>
+            <input asp-for="Password" class="form-control" placeholder="Min 6 characters" />
+            <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ConfirmPassword" class="form-label fw-semibold">Confirm Password</label>
+            <input asp-for="ConfirmPassword" class="form-control" />
+            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+        </div>
+
+        <button type="submit" class="btn btn-dark w-100 py-2 fw-semibold">
+            <i class="bi bi-person-plus me-2"></i>Create Account
+        </button>
+    </form>
+
+    <div class="text-center mt-3">
+        <span class="text-muted">Already have an account?</span>
+        <a asp-action="Login" class="fw-semibold text-decoration-none">Sign in</a>
+    </div>
+</div>

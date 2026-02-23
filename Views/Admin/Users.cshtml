@@ -1,0 +1,55 @@
+@model UserManagementViewModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<h4 class="fw-bold mb-4"><i class="bi bi-people me-2"></i>User Management</h4>
+
+<div class="ticket-table">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.User.FullName</td>
+                        <td class="small">@u.User.Email</td>
+                        <td class="small">@(u.User.Department ?? "—")</td>
+                        <td>
+                            <span class="badge @(u.Role == "Admin" ? "bg-danger" : u.Role == "SupportAgent" ? "bg-primary" : "bg-success")">
+                                @u.Role
+                            </span>
+                        </td>
+                        <td>
+                            @if (u.User.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+                        <td class="small text-muted">@u.User.CreatedAt.ToString("MMM dd, yyyy")</td>
+                        <td>
+                            <a asp-action="EditUser" asp-route-id="@u.User.Id" class="btn btn-sm btn-outline-dark">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
